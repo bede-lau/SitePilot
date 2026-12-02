@@ -5,6 +5,7 @@ import { Badge, Card, CardBody, EmptyState, Progress, Skeleton, Tab, TabList, Ta
 import {
   api,
   formatMYR,
+  PUBLIC_DEMO,
   type AnalyticsOverview,
   type InspectionReport,
   type InvoiceDraft,
@@ -18,21 +19,23 @@ type SectionTab = "design" | "quotes" | "financials" | "inspections" | "invoices
 
 export default function ProjectDetail() {
   const { id } = useParams();
+  return id ? <ProjectView key={id} id={id} /> : null;
+}
+
+function ProjectView({ id }: { id: string }) {
   const [project, setProject] = useState<ProjectDetailType | null>(null);
   const [inspections, setInspections] = useState<InspectionReport[]>([]);
   const [invoices, setInvoices] = useState<InvoiceDraft[]>([]);
   const [pos, setPos] = useState<PurchaseOrder[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null);
-  const [runs, setRuns] = useState<DesignReport[]>([]);
+  const [latestRun, setLatestRun] = useState<DesignReport | null>(null);
   const [quotes, setQuotes] = useState<SupplierQuote[]>([]);
   const [tab, setTab] = useState<SectionTab>("design");
   const [projectError, setProjectError] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
     const numericId = Number(id);
-    setProjectError(false);
     api
       .getProject(id)
       .then(setProject)
@@ -53,12 +56,12 @@ export default function ProjectDetail() {
     api.getAnalytics().then(setAnalytics).catch(() => {});
     api
       .listFeasibilityRuns(numericId)
-      .then(setRuns)
-      .catch(() => setRuns([]));
-    api
-      .listQuotes()
-      .then(setQuotes)
-      .catch(() => setQuotes([]));
+      .then(([latest]) => (latest ? api.getFeasibility(latest.id) : null))
+      .then(setLatestRun)
+      .catch(() => setLatestRun(null));
+    if (!PUBLIC_DEMO) {
+      api.listQuotes().then(setQuotes).catch(() => setQuotes([]));
+    }
   }, [id]);
 
   if (!project) {
@@ -75,7 +78,6 @@ export default function ProjectDetail() {
 
   const vendorName = (vendorId: number) => vendors.find((v) => v.id === vendorId)?.company_name ?? `Vendor ${vendorId}`;
   const budget = analytics?.project_budgets.find((b) => b.project_id === project.id);
-  const latestRun = runs.length > 0 ? runs[runs.length - 1] : null;
 
   return (
     <div className="space-y-6">
@@ -124,7 +126,7 @@ export default function ProjectDetail() {
       <Tabs value={tab} onChange={(v) => setTab(v as SectionTab)}>
         <TabList aria-label="Project sections">
           <Tab value="design">Design</Tab>
-          <Tab value="quotes">Quotes ({quotes.length})</Tab>
+          {!PUBLIC_DEMO && <Tab value="quotes">Quotes ({quotes.length})</Tab>}
           <Tab value="financials">Financials</Tab>
           <Tab value="inspections">Inspections ({inspections.length})</Tab>
           <Tab value="invoices">Invoice Drafts ({invoices.length})</Tab>
@@ -138,22 +140,27 @@ export default function ProjectDetail() {
               <BosSpecCard bos={latestRun.bos} />
             </>
           ) : (
-            <EmptyState title="No design run yet" body="Run a feasibility check for this project from the Feasibility workbench or chat." />
+            <EmptyState
+              title="No design run yet"
+              body={PUBLIC_DEMO ? "Open the Feasibility workbench to try a sample design." : "Run a feasibility check for this project from the Feasibility workbench or chat."}
+            />
           )}
         </TabPanel>
 
-        <TabPanel value="quotes" className="mt-4 space-y-4">
-          {quotes.length === 0 ? (
-            <EmptyState title="No parsed quotes" body="Drop a supplier quote in Procurement or chat to see it here." />
-          ) : (
-            <>
-              <p className="text-xs text-subtle">Showing quotes across the workspace — the API doesn't scope parsed quotes to a project.</p>
-              {quotes.map((q) => (
-                <QuoteCard key={q.id} quote={q} />
-              ))}
-            </>
-          )}
-        </TabPanel>
+        {!PUBLIC_DEMO && (
+          <TabPanel value="quotes" className="mt-4 space-y-4">
+            {quotes.length === 0 ? (
+              <EmptyState title="No parsed quotes" body="Drop a supplier quote in Procurement or chat to see it here." />
+            ) : (
+              <>
+                <p className="text-xs text-subtle">Showing quotes across the workspace — the API doesn't scope parsed quotes to a project.</p>
+                {quotes.map((q) => (
+                  <QuoteCard key={q.id} quote={q} />
+                ))}
+              </>
+            )}
+          </TabPanel>
+        )}
 
         <TabPanel value="financials" className="mt-4">
           {latestRun ? <FinancialCard financial={latestRun.financial} /> : <EmptyState title="No financial model yet" body="Run a feasibility check to generate a payback projection." />}

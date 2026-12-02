@@ -33,8 +33,9 @@ import type {
 // timeout (~2 min) on the dead ::1 address before falling back to 127.0.0.1 —
 // that was the "chat takes 2 minutes" hang (Telegram was unaffected because it
 // never touches localhost). Forcing IPv4 here removes the dual-stack race.
-export const API_BASE =
-  (import.meta as { env?: { VITE_API_BASE?: string } }).env?.VITE_API_BASE || "http://127.0.0.1:8000";
+const env = (import.meta as { env?: { VITE_API_BASE?: string; VITE_PUBLIC_DEMO?: string } }).env;
+export const PUBLIC_DEMO = env?.VITE_PUBLIC_DEMO === "1";
+export const API_BASE = PUBLIC_DEMO ? "/backend" : env?.VITE_API_BASE || "http://127.0.0.1:8000";
 
 // Re-exported for backward compatibility — every existing page imports these types from
 // "../lib/api" and must keep working unmodified. New code should prefer importing from
@@ -120,7 +121,7 @@ export const api = {
   runFeasibility: (request: FeasibilityRequest) => postJSON<DesignReport>("/api/feasibility/run", request),
   getFeasibility: (id: number | string) => getJSON<DesignReport>(`/api/feasibility/${id}`),
   listFeasibilityRuns: (projectId: number) =>
-    getJSON<DesignReport[]>(`/api/feasibility${qs({ project_id: projectId })}`),
+    getJSON<Pick<DesignReport, "id">[]>(`/api/feasibility${qs({ project_id: projectId })}`),
 
   listComponents: (params: { kind?: ComponentKind; q?: string; limit?: number } = {}) =>
     getJSON<ComponentRow[]>(`/api/components${qs(params)}`),

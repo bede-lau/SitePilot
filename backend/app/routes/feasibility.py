@@ -1,7 +1,9 @@
 """ARD §5.1 — feasibility endpoints. Thin HTTP layer over
 app.services.feasibility_engine, shared with agents/tools.py's run_feasibility
 tool."""
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,7 +39,10 @@ async def run_feasibility_endpoint(payload: FeasibilityRequest, db: AsyncSession
 
 
 @router.get("/{run_id}")
-async def get_feasibility_run(run_id: int, db: AsyncSession = Depends(get_db)):
+async def get_feasibility_run(
+    run_id: Annotated[int, Path(ge=-(2**63), le=2**63 - 1)],
+    db: AsyncSession = Depends(get_db),
+):
     run = await db.get(FeasibilityRun, run_id)
     if not run:
         raise HTTPException(status_code=404, detail="Feasibility run not found")
@@ -45,7 +50,10 @@ async def get_feasibility_run(run_id: int, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("")
-async def list_feasibility_runs(project_id: int, db: AsyncSession = Depends(get_db)):
+async def list_feasibility_runs(
+    project_id: Annotated[int, Query(ge=-(2**63), le=2**63 - 1)],
+    db: AsyncSession = Depends(get_db),
+):
     rows = (
         await db.execute(
             select(FeasibilityRun)

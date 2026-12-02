@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ChatPanel } from "./chat";
-import { API_BASE } from "../lib/api";
+import { API_BASE, PUBLIC_DEMO } from "../lib/api";
 import { cn } from "../lib/cn";
 import { CommandPalette, IconButton, Sheet, ThemeToggle, Tooltip, useCommandPaletteHotkey, type CommandGroup } from "./ui";
 
@@ -39,7 +39,7 @@ const NAV_SECTIONS: NavSection[] = [
     heading: "Engineering",
     items: [
       { to: "/feasibility", label: "Feasibility", icon: Zap },
-      { to: "/procurement", label: "Procurement", icon: Inbox },
+      ...(!PUBLIC_DEMO ? [{ to: "/procurement", label: "Procurement", icon: Inbox }] : []),
       { to: "/components", label: "Components", icon: Cpu },
     ],
   },
@@ -282,7 +282,7 @@ export default function Layout() {
           </button>
           <IconButton icon={<Search />} aria-label="Search" className="sm:hidden" onClick={() => setPaletteOpen(true)} />
 
-          <ConnectionIndicator />
+          {PUBLIC_DEMO ? <span className="shrink-0 text-xs font-medium text-muted">Sample data</span> : <ConnectionIndicator />}
           <ThemeToggle />
         </header>
 
@@ -293,7 +293,7 @@ export default function Layout() {
 
           {/* Docked right rail at >=1280px (xl) — below that the chat lives in the bottom sheet.
               Collapsible to a thin strip; state persists in localStorage. */}
-          <motion.aside
+          {!PUBLIC_DEMO && <motion.aside
             animate={{ width: chatCollapsed ? 44 : 380 }}
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="hidden min-h-0 shrink-0 flex-col overflow-hidden border-l border-border bg-bg-subtle xl:flex"
@@ -311,12 +311,13 @@ export default function Layout() {
             ) : (
               <ChatPanel onCollapse={toggleChatCollapsed} />
             )}
-          </motion.aside>
+          </motion.aside>}
         </div>
       </div>
 
       {/* Floating toggle + bottom sheet host for the chat panel below the xl breakpoint. */}
-      <IconButton
+      {!PUBLIC_DEMO && <>
+        <IconButton
         icon={<Sparkles />}
         aria-label="Open Fieldbot chat"
         onClick={() => setChatSheetOpen(true)}
@@ -329,7 +330,8 @@ export default function Layout() {
         <Sheet open={chatSheetOpen} onOpenChange={setChatSheetOpen} side="bottom" className="h-[85vh]">
           <ChatPanel onRequestClose={() => setChatSheetOpen(false)} />
         </Sheet>
-      </div>
+        </div>
+      </>}
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} groups={commandGroups} />
     </div>

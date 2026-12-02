@@ -1,0 +1,12 @@
+*
+!backend/
+!backend/app/
+!backend/app/**
+!backend/requirements-public-demo.txt
+!frontend/
+!frontend/**
+backend/app/**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+**/.DS_Store

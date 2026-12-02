@@ -1,9 +1,10 @@
 import { Building2, Leaf, PanelsTopLeft, ShieldCheck, Wallet, Zap } from "lucide-react";
 import type { ComponentType } from "react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { AreaChart, Sparkline, type ChartTone } from "../components/charts";
 import { Card, CardBody, CardHeader, EmptyState, Skeleton, SkeletonStatCard } from "../components/ui";
-import { api, formatMYR } from "../lib/api";
+import { api, formatMYR, PUBLIC_DEMO } from "../lib/api";
 import { formatKwp, formatNumber, formatPct } from "../lib/format";
 import type { AnalyticsOverview, OverviewResponse } from "../lib/types";
 
@@ -64,7 +65,14 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-text">Command Center</h1>
-        <p className="mt-1 text-sm text-muted">Real-time view across every active solar project.</p>
+        <p className="mt-1 text-sm text-muted">
+          {PUBLIC_DEMO ? "Explore a sample solar portfolio and test a rooftop design." : "Real-time view across every active solar project."}
+        </p>
+        {PUBLIC_DEMO && (
+          <Link className="mt-3 inline-flex min-h-10 items-center rounded-md bg-accent px-3 text-sm font-medium text-accent-fg" to="/feasibility">
+            Try the sample design
+          </Link>
+        )}
       </div>
 
       {loading ? (

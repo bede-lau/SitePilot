@@ -5,8 +5,9 @@ Agent A's app/data/*.csv, loaded in seed.py) and a thin wrapper over Agent A's
 BNEF tier registry (app/data/bnef.py — imported lazily so this router, and the
 rest of the app, still boots before that module lands)."""
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,7 +54,7 @@ def _serialize(c: Component) -> dict:
 async def list_components(
     kind: str | None = Query(default=None, description="module | inverter"),
     q: str | None = Query(default=None, description="Search manufacturer/model"),
-    limit: int = Query(default=50, le=500),
+    limit: int = Query(default=50, ge=-(2**63), le=500),
     db: AsyncSession = Depends(get_db),
 ):
     query = select(Component)
@@ -68,7 +69,10 @@ async def list_components(
 
 
 @router.get("/components/{component_id}")
-async def get_component(component_id: int, db: AsyncSession = Depends(get_db)):
+async def get_component(
+    component_id: Annotated[int, Path(ge=-(2**63), le=2**63 - 1)],
+    db: AsyncSession = Depends(get_db),
+):
     c = await db.get(Component, component_id)
     if not c:
         return {"error": f"No component with id {component_id}"}

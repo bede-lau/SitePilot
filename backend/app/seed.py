@@ -4,6 +4,8 @@ import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
 from app.config import settings
 from app.database import AsyncSessionLocal, Base, engine
 from app.db_upgrade import run_upgrade
@@ -155,12 +157,17 @@ STATIC_POS = {
 }
 
 
-async def seed():
-    async with engine.begin() as conn:
+async def seed(
+    *,
+    database_engine: AsyncEngine = engine,
+    session_factory: async_sessionmaker[AsyncSession] = AsyncSessionLocal,
+    public_demo: bool = False,
+):
+    async with database_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await run_upgrade(conn)
 
-    async with AsyncSessionLocal() as db:
+    async with session_factory() as db:
         # --- ARD §9: existing 4 fixed-history projects + 2 live-demo projects keep
         # their exact name/email/contract_value/total_panels (source of truth).
         # New columns (state/system_type/monthly_consumption_kwh/tariff_category/
@@ -257,6 +264,9 @@ async def seed():
                 obstructions=[{"kind": "aircon_compressor", "count": 2}],
             ),
         ]
+        if public_demo:
+            for project in projects:
+                project.customer_email = None
         db.add_all(projects)
         await db.flush()
 
@@ -328,6 +338,9 @@ async def seed():
                 brands_carried=["Schneider Electric", "ABB"],
             ),
         ]
+        if public_demo:
+            for index, vendor in enumerate(vendors, start=1):
+                vendor.contact_email = f"supplier-{index}@example.invalid"
         db.add_all(vendors)
         await db.flush()
 
@@ -352,7 +365,7 @@ async def seed():
                     when = days_ago(spec["age_days"])
                     insp = InspectionReport(
                         project_id=project.id,
-                        submitted_by_phone=settings.demo_phone_number,
+                        submitted_by_phone="0" if public_demo else settings.demo_phone_number,
                         photo_urls=[],
                         panels_detected=spec["panels_detected"],
                         panels_with_issues=spec["panels_with_issues"],
@@ -428,12 +441,13 @@ async def seed():
 
         db.add_all(activity_entries)
 
-        session = ConversationSession(
-            phone_number=settings.demo_phone_number,
-            state="idle",
-            context={"project_id": projects[0].id},
-        )
-        db.add(session)
+        if not public_demo:
+            session = ConversationSession(
+                phone_number=settings.demo_phone_number,
+                state="idle",
+                context={"project_id": projects[0].id},
+            )
+            db.add(session)
 
         # --- ARD §9 / D4: components catalog from Agent A's vendored CEC CSVs. ---
         modules = _load_components_from_csv(DATA_DIR / "cec_modules.csv", "module", _MODULE_FIELD_ALIASES)

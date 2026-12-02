@@ -1,9 +1,9 @@
 import { Loader2, PlayCircle } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { BosSpecCard, FeasibilityCard, FinancialCard, PoCard } from "../components/cards";
 import { Button, Card, CardBody, CardHeader, EmptyState, Segmented } from "../components/ui";
-import { api } from "../lib/api";
+import { api, PUBLIC_DEMO } from "../lib/api";
 import type { BudgetTier, ComponentRow, DesignReport, Project, SystemType } from "../lib/types";
 
 const SYSTEM_TYPE_OPTIONS: { value: SystemType; label: string }[] = [
@@ -47,20 +47,26 @@ export default function Feasibility() {
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<DesignReport | null>(null);
 
+  function chooseProject(project?: Project) {
+    setProjectId(project?.id ?? null);
+    if (!project) return;
+    if (project.system_type) setSystemType(project.system_type);
+    if (project.monthly_consumption_kwh || PUBLIC_DEMO) {
+      setMonthlyConsumption(project.monthly_consumption_kwh ? String(project.monthly_consumption_kwh) : "");
+    }
+    if (project.total_panels) {
+      setPanelCount(String(PUBLIC_DEMO ? Math.min(project.total_panels, 24) : project.total_panels));
+    }
+  }
+
   useEffect(() => {
-    api.listProjects().then(setProjects).catch(() => setProjects([]));
+    api.listProjects().then((rows) => {
+      setProjects(rows);
+      if (PUBLIC_DEMO) chooseProject(rows.find((project) => project.monthly_consumption_kwh) ?? rows[0]);
+    }).catch(() => setProjects([]));
     api.listComponents({ kind: "module", limit: 100 }).then(setModules).catch(() => setModules([]));
     api.listComponents({ kind: "inverter", limit: 100 }).then(setInverters).catch(() => setInverters([]));
   }, []);
-
-  const selectedProject = useMemo(() => projects.find((p) => p.id === projectId) ?? null, [projects, projectId]);
-
-  useEffect(() => {
-    if (!selectedProject) return;
-    if (selectedProject.system_type) setSystemType(selectedProject.system_type);
-    if (selectedProject.monthly_consumption_kwh) setMonthlyConsumption(String(selectedProject.monthly_consumption_kwh));
-    if (selectedProject.total_panels) setPanelCount(String(selectedProject.total_panels));
-  }, [selectedProject]);
 
   async function run() {
     if (!projectId) {
@@ -92,6 +98,7 @@ export default function Feasibility() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-text">Feasibility workbench</h1>
         <p className="mt-1 text-sm text-muted">Deterministic string sizing, MPPT matching, and BOS spec generation.</p>
+        {PUBLIC_DEMO && <p className="mt-1 text-sm text-muted">Use the sample inputs or adjust them to compare designs. Results stay in this session.</p>}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
@@ -101,7 +108,7 @@ export default function Feasibility() {
           </CardHeader>
           <CardBody className="space-y-4">
             <Field label="Project">
-              <select className={inputClass} value={projectId ?? ""} onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)}>
+              <select className={inputClass} value={projectId ?? ""} onChange={(e) => chooseProject(projects.find((project) => project.id === Number(e.target.value)))}>
                 <option value="">Select a project…</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -117,7 +124,7 @@ export default function Feasibility() {
 
             <div className="grid grid-cols-2 gap-3">
               <Field label="Panel count">
-                <input type="number" min={1} className={inputClass} value={panelCount} onChange={(e) => setPanelCount(e.target.value)} placeholder="e.g. 20" />
+                <input type="number" min={1} max={PUBLIC_DEMO ? 5000 : undefined} className={inputClass} value={panelCount} onChange={(e) => setPanelCount(e.target.value)} placeholder="e.g. 20" />
               </Field>
 
               <Field label="Monthly kWh">
@@ -174,7 +181,7 @@ export default function Feasibility() {
               <FeasibilityCard report={report} />
               <BosSpecCard bos={report.bos} />
               <FinancialCard financial={report.financial} />
-              <PoCard report={report} />
+              {!PUBLIC_DEMO && <PoCard report={report} />}
             </>
           )}
         </div>

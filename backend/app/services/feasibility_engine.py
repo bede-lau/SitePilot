@@ -193,6 +193,7 @@ async def run_feasibility_for_project(
     budget_tier: str = "mid",
     backup_hours: float | None = None,
     critical_appliances: list[str] | None = None,
+    persist: bool = True,
 ) -> FeasibilityRun:
     project = await db.get(Project, project_id)
     if not project:
@@ -269,11 +270,16 @@ async def run_feasibility_for_project(
         confidence_score=(results.get("confidence") or {}).get("score"),
         confidence_band=(results.get("confidence") or {}).get("band"),
     )
+
+    results["project_id"] = project_id
+    if not persist:
+        run.results = results
+        return run
+
     db.add(run)
     await db.flush()
 
     results["id"] = run.id
-    results["project_id"] = project_id
     run.results = results
 
     await db.commit()

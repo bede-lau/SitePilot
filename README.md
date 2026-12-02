@@ -164,6 +164,21 @@ Messy quote PDFs are produced by `backend/scripts/generate_messy_quote.py` from 
 
 ## ▍Run it
 
+### Public interview demo
+
+Build and run the root Dockerfile for a single-service demo with no sign-in or API keys.
+
+```sh
+docker build -t sitepilot-public-demo .
+docker run --rm -p 127.0.0.1:8080:8080 sitepilot-public-demo
+```
+
+Open the [command center](http://127.0.0.1:8080), choose **Try the sample design**, and run the prefilled 24-panel design. Change the panel count to 36 and rerun to compare the compatibility checks. The catalog, project history, vendors, and purchase orders show sample records. The app seeds a fresh in-memory database at startup, and each visitor’s new design results stay in their browser session.
+
+For a hosted deployment, build from the repository root, route traffic to the service’s `PORT` (default `8080`), and use `/healthz` for the health check.
+
+### Full application
+
 Python 3.10 or newer (the backend uses `X | Y` type unions). Node and npm for the dashboard. Versions below are the pins in `backend/requirements.txt` and `frontend/package.json`. No Makefile.
 
 Each process in its own terminal. On Windows, set `PYTHONIOENCODING=utf-8` before starting the backend if the console still cannot print emoji. `app/main.py` reconfigures stdout to UTF-8 when the stream allows it.
