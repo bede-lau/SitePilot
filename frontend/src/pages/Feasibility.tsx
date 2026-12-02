@@ -55,7 +55,7 @@ export default function Feasibility() {
       setMonthlyConsumption(project.monthly_consumption_kwh ? String(project.monthly_consumption_kwh) : "");
     }
     if (project.total_panels) {
-      setPanelCount(String(PUBLIC_DEMO ? Math.min(project.total_panels, 24) : project.total_panels));
+      setPanelCount(String(PUBLIC_DEMO ? Math.min(project.total_panels, 34) : project.total_panels));
     }
   }
 
@@ -98,7 +98,7 @@ export default function Feasibility() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-text">Feasibility workbench</h1>
         <p className="mt-1 text-sm text-muted">Deterministic string sizing, MPPT matching, and BOS spec generation.</p>
-        {PUBLIC_DEMO && <p className="mt-1 text-sm text-muted">Use the sample inputs or adjust them to compare designs. Results stay in this session.</p>}
+        {PUBLIC_DEMO && <p className="mt-1 text-sm text-muted">Compare engineering estimates for the sample project. Results stay in this session.</p>}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
