@@ -173,9 +173,17 @@ docker build -t sitepilot-public-demo .
 docker run --rm -p 127.0.0.1:8080:8080 sitepilot-public-demo
 ```
 
-Open the [command center](http://127.0.0.1:8080), choose **Try the sample design**, and run the prefilled 24-panel design. Change the panel count to 36 and rerun to compare the compatibility checks. The catalog, project history, vendors, and purchase orders show sample records. The app seeds a fresh in-memory database at startup, and each visitor’s new design results stay in their browser session.
+Open the [command center](http://127.0.0.1:8080), choose **Try the sample design**, and run the prefilled 34-panel design. Change the panel count to 36 and rerun to compare the compatibility checks. The catalog, project history, vendors, and purchase orders show sample records. The app seeds a fresh in-memory database at startup, and each visitor’s new design results stay in their browser session.
 
 For a hosted deployment, build from the repository root, route traffic to the service’s `PORT` (default `8080`), and use `/healthz` for the health check.
+
+### Telegram interview demo
+
+Build `Dockerfile.telegram` as a separate service. On Railway, set `RAILWAY_DOCKERFILE_PATH=Dockerfile.telegram`, generate a public domain, and configure `TELEGRAM_BOT_TOKEN` for a dedicated Telegram bot and `TELEGRAM_WEBHOOK_SECRET` for deliveries to `/webhook/telegram`. The service uses `RAILWAY_PUBLIC_DOMAIN` by default. Set `TELEGRAM_WEBHOOK_BASE_URL` to a public HTTPS origin to use another host. [Telegram Bot API webhook settings](https://core.telegram.org/bots/api#setwebhook)
+
+`/healthz` shows whether the webhook is active and reports the registered bot username. An inactive webhook returns HTTP 503. The service reports an absent configuration as `unconfigured`, a rejected bot token as `invalid_bot_token`, and a webhook already registered to another address as `webhook_conflict`.
+
+Open a private chat with the registered bot and send `/start`, `/status`, or `/inspection`. Run `/feasibility` for the 34-panel passing design and `/feasibility 36` for the failing comparison. Inspection findings come from the sample project, and feasibility calculations run in memory.
 
 ### Full application
 
